@@ -1,0 +1,78 @@
+{
+  "name": "Adaptive Balance Training",
+  "description": "Self-adjusting difficulty based on performance",
+  "countdown_sec": 3,
+  "segments": [
+    {
+      "max_duration_ms": 60000,
+      "audio": {
+        "gain": 1.0,
+        "frequency": {
+          "inputs": [{ "axis": "pitch" }]
+        },
+        "stereo_balance": {
+          "inputs": [{ "axis": "roll" }]
+        },
+        "amplitude": {
+          "inputs": [{ "axis": "pitch" }, { "axis": "roll" }]
+        }
+      },
+      "haptic": {
+        "mode": "linear",
+        "input": { "axis": "roll" },
+        "max_intensity": 1.0
+      },
+      "deadzone": {
+        "shape": "ellipse",
+        "pitch": {
+          "mode": "adaptive",
+          "transition_ms": 2000,
+          "adaptive": {
+            "init_size_deg": 2.0,
+            "sd_factor": {
+              "init": 1.5,
+              "target": 1.5
+            },
+            "ema_tc_ms": {
+              "init": 500,
+              "target": 500
+            },
+            "size_bounds_deg": {
+              "min": 0.5,
+              "max": 4.0
+            }
+          }
+        },
+        "roll": {
+          "mode": "adaptive",
+          "transition_ms": 2000,
+          "adaptive": {
+            "init_size_deg": 2.0,
+            "sd_factor": {
+              "init": 1.5,
+              "target": 1.5
+            },
+            "ema_tc_ms": {
+              "init": 500,
+              "target": 500
+            },
+            "size_bounds_deg": {
+              "min": 0.5,
+              "max": 4.0
+            }
+          }
+        }
+      },
+      "streaming": {
+        "orientation": {
+          "live": true,
+          "record": true
+        },
+        "deadzone": {
+          "live": true,
+          "record": false
+        }
+      }
+    }
+  ]
+}

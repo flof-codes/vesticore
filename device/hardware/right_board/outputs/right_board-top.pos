@@ -1,0 +1,10 @@
+### Footprint positions - created on 2025-09-25T21:14:10+0200 ###
+### Printed by KiCad version 9.0.4
+## Unit = mm, Angle = deg.
+## Side : top
+# Ref     Val               Package                                      PosX       PosY       Rot  Side
+C1        100pF             C_0402                                     1.3600     6.8600    0.0000  top
+C2        100pF             C_0402                                     1.4400     1.8800  180.0000  top
+R1        100kΩ            R_0402                                     2.4800     0.8200    0.0000  top
+U1        LSM6DSV16X_RIGHT  LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y     1.8700     4.4300  -90.0000  top
+## End

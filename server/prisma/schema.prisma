@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Participant {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String?
+
+  @@map("participants")
+}
+
+// ============================================================================
+// Session Model (New - aligned with docs/class-diagram.md)
+// ============================================================================
+
+// Stance enums (camelCase to match Flutter app)
+enum BaseStanceType {
+  twoFeet
+  narrow
+  tandem
+  singleLeg
+}
+
+enum GroundCondition {
+  hardGround
+  foam
+  tiltedForward
+  tiltedBackward
+  tiltedLeft
+  tiltedRight
+}
+
+enum HandsCondition {
+  free
+  crossed
+}
+
+enum EyesCondition {
+  open
+  closed
+}
+
+// Session model - aligned with docs/class-diagram.md
+// Stores exercise execution data with properly typed columns
+model Session {
+  id                  String   @id @default(cuid())
+  sessionId           String   @unique  // Flutter's Session.id
+
+  // === TIMING (typed columns) ===
+  recordingStartTime  DateTime
+  recordingEndTime    DateTime
+  actualDurationMs    Int
+
+  // === HOME POSITION (decomposed from Orientation) ===
+  homePitch           Float
+  homeRoll            Float
+  homeYaw             Float
+
+  // === DEVICE INFO (typed columns) ===
+  firmwareVersion     String
+  hardwareVersion     String
+  deviceId            String?
+
+  // === EXERCISE REFERENCE (FK relation using composite key) ===
+  // Optional - only set if session was executed from Exercise library
+  exerciseId          Int?
+  exerciseVersion     Int?
+  exercise            Exercise? @relation(fields: [exerciseId, exerciseVersion], references: [exerciseId, version])
+
+  // === STANCE (decomposed enums, optional) ===
+  stanceBase          BaseStanceType?
+  stanceGround        GroundCondition?
+  stanceHands         HandsCondition?
+  stanceEyes          EyesCondition?
+
+  // === CONFIGURATION (JSON - immutable snapshot) ===
+  executedConfig      Json     // The actual ExerciseConfig executed
+  templateValues      Json?    // Template values used when resolving exercise template
+
+  // === FILE STORAGE ===
+  sessionFolderPath   String   // Path to CSV folder
+
+  // === METADATA ===
+  createdAt           DateTime @default(now())
+
+  @@index([exerciseId, exerciseVersion])
+  @@map("sessions")
+}
+
+// ============================================================================
+// Exercise System (New - aligned with docs/vision.md)
+// ============================================================================
+
+// Activity type classification for exercises
+enum ActivityType {
+  BALANCE
+  WALK
+  STABILIZATION_JUMP
+}
+
+// Visibility controls for exercises and programs
+enum VisibilityMode {
+  PUBLIC              // Everyone can see and execute
+  PRIVATE             // Only creator can see
+  SHARED              // Creator + specific users in sharedWithUserIds
+  SHARED_CREATOR_USERS // Creator + all users managed by creator
+}
+
+// Exercise domain model with versioning support
+// See docs/vision.md and docs/class-diagram.md for architecture details
+model Exercise {
+  id                    Int      @id @default(autoincrement())
+
+  // Versioning: composite unique on exerciseId + version
+  exerciseId            Int      // Logical ID (stable across versions)
+  version               Int      @default(1)
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Metadata
+  // ─────────────────────────────────────────────────────────────────────────
+  name                  String
+  description           String?
+  instructions          String?
+  shortInstructions     String?
+  expectedDuration      String?
+  displayColor          String?
+  showStopButton        Boolean  @default(true)
+  countdownDisplay      String   @default("numeric")
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Classification
+  // ─────────────────────────────────────────────────────────────────────────
+  activity              ActivityType @default(BALANCE)
+  stance                Json?    // Stance configuration (stored as JSON for flexibility)
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Visibility & Sharing
+  // ─────────────────────────────────────────────────────────────────────────
+  visibilityMode        VisibilityMode @default(PRIVATE)
+  sharedWithUserIds     Int[]    // Only used when visibilityMode = SHARED
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Configuration
+  // ─────────────────────────────────────────────────────────────────────────
+  deviceConfig          Json     // Full device configuration (segments, audio, haptic, etc.)
+
+  // Template fields (null = resolved exercise, populated = template)
+  templateFields        ExerciseTemplateField[]
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Audit & Forking
+  // ─────────────────────────────────────────────────────────────────────────
+  createdBy             String?  // Creator identifier (username or ID string)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Fork tracking
+  forkedFromExerciseId  Int?     // Original exercise if forked
+  forkedFromVersion     Int?     // Version of original exercise if forked
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Relations
+  // ─────────────────────────────────────────────────────────────────────────
+  sessions              Session[]  // Sessions that executed this exercise
+
+  // Indexes for efficient queries
+  @@unique([exerciseId, version])
+  @@index([exerciseId, version(sort: Desc)])
+  @@index([visibilityMode])
+  @@index([activity])
+  @@index([createdBy])
+
+  @@map("exercises")
+}
+
+// Template field definition for parameterized exercises
+// See docs/class-diagram.md for field path syntax and examples
+model ExerciseTemplateField {
+  id            Int      @id @default(autoincrement())
+  exerciseId    Int
+  exercise      Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  // Path to the target field - unique per exercise.
+  // Examples: 'stance', 'instructions', 'deviceConfig.segments[0].audio.gain',
+  //           'deviceConfig.segments[*].max_duration_ms' (wildcard for all segments)
+  targetField   String
+
+  displayName   String?  // Human-readable label (defaults to field label from builder)
+  description   String?  // Help text shown to users
+  defaultValue  String?  // Default value (taken from builder)
+  options       String[] // For dropdowns (defaults to enum values)
+
+  @@unique([exerciseId, targetField])
+  @@map("exercise_template_fields")
+}

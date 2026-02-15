@@ -1,0 +1,27 @@
+{
+  "name": "Basic Balance",
+  "description": "30 seconds of continuous feedback",
+  "countdown_sec": 3,
+  "segments": [
+    {
+      "max_duration_ms": 30000,
+      "audio": {
+        "gain": 1.0,
+        "frequency": {
+          "inputs": [{ "axis": "pitch" }]
+        },
+        "stereo_balance": {
+          "inputs": [{ "axis": "roll" }]
+        },
+        "amplitude": {
+          "inputs": [{ "axis": "pitch" }, { "axis": "roll" }]
+        }
+      },
+      "haptic": {
+        "mode": "linear",
+        "input": { "axis": "roll" },
+        "max_intensity": 1.0
+      }
+    }
+  ]
+}

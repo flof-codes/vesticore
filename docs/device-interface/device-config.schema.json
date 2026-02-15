@@ -1,0 +1,809 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vesticore.org/schemas/exercise-config.schema.json",
+  "title": "Exercise Configuration",
+  "description": "JSON schema for vestibular training exercise configurations",
+  "type": "object",
+  "properties": {
+    "protocolSchemaVersion": {
+      "type": "string",
+      "default": "1.0",
+      "description": "Device interface protocol schema version (`protocolSchemaVersion` in JSON exercises)"
+    },
+    "name": {
+      "type": "string",
+      "default": "",
+      "description": "Exercise name for identification"
+    },
+    "description": {
+      "type": "string",
+      "default": "",
+      "description": "Human-readable exercise description"
+    },
+    "user_id": {
+      "type": "integer",
+      "default": 0,
+      "minimum": 0,
+      "description": "User ID for keeping track of baseline home orientation"
+    },
+    "countdown_sec": {
+      "type": "integer",
+      "default": 0,
+      "minimum": 0,
+      "description": "Countdown duration in seconds (0 = no countdown)"
+    },
+    "repetitions": {
+      "type": "integer",
+      "default": 1,
+      "minimum": 1,
+      "description": "Number of times to repeat the entire segment sequence"
+    },
+    "home": {
+      "$ref": "#/$defs/HomeConfiguration"
+    },
+    "frequency": {
+      "$ref": "#/$defs/FrequencyConfiguration"
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ExerciseSegment"
+      },
+      "minItems": 1,
+      "description": "Array of exercise segments"
+    }
+  },
+  "required": ["segments"],
+  "$defs": {
+    "HomeConfiguration": {
+      "type": "object",
+      "properties": {
+        "homing_contribution_norm": {
+          "type": "number",
+          "default": 1.0,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Weight applied to a homing event sample"
+        },
+        "baseline_contribution_norm": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Weight applied from the persisted baseline home for user_id"
+        },
+        "adaptation_mode": {
+          "type": "string",
+          "enum": ["ema", "avg"],
+          "default": "ema",
+          "description": "The type of home position drift correction"
+        },
+        "ema_tc_ms": {
+          "type": "integer",
+          "default": 100000,
+          "minimum": 5000,
+          "maximum": 1000000,
+          "description": "EMA time constant in ms for the EMA adaptation type"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FrequencyConfiguration": {
+      "type": "object",
+      "properties": {
+        "imu_sampling_hz": {
+          "type": "integer",
+          "default": 3840,
+          "minimum": 100,
+          "maximum": 3840,
+          "description": "IMU data acquisition frequency"
+        },
+        "orientation_output_hz": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 10,
+          "maximum": 500,
+          "description": "Orientation data output rate for streaming"
+        },
+        "home_max_output_hz": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Maximum home position data output rate"
+        },
+        "deadzone_max_output_hz": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Maximum deadzone data output rate"
+        },
+        "ble_live_frequency_hz": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 1,
+          "maximum": 200,
+          "description": "BLE live streaming frequency (must be <= imu_sampling_hz)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ExerciseSegment": {
+      "type": "object",
+      "properties": {
+        "max_duration_ms": {
+          "type": "integer",
+          "default": 30000,
+          "minimum": 1,
+          "maximum": 300000,
+          "description": "Maximum duration in milliseconds"
+        },
+        "end_conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EndCondition"
+          },
+          "default": [],
+          "description": "Conditions that can end segment early"
+        },
+        "home_movement": {
+          "anyOf": [
+            { "$ref": "#/$defs/HomeMovementConfiguration" },
+            { "type": "null" }
+          ]
+        },
+        "latency_ms": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "Feedback latency in milliseconds (0-1000)"
+        },
+        "audio": {
+          "anyOf": [
+            { "$ref": "#/$defs/AudioConfiguration" },
+            { "type": "null" }
+          ]
+        },
+        "haptic": {
+          "anyOf": [
+            { "$ref": "#/$defs/HapticConfiguration" },
+            { "type": "null" }
+          ]
+        },
+        "deadzone": {
+          "anyOf": [
+            { "$ref": "#/$defs/DeadzoneConfiguration" },
+            { "type": "null" }
+          ]
+        },
+        "metronome": {
+          "anyOf": [
+            { "$ref": "#/$defs/MetronomeConfiguration" },
+            { "type": "null" }
+          ]
+        },
+        "streaming": {
+          "anyOf": [
+            { "$ref": "#/$defs/StreamingConfiguration" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "EndCondition": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["stability", "jump_landing"]
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "required": ["type", "params"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "stability"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "ema_tc_ms": {
+                    "type": "integer",
+                    "minimum": 1000,
+                    "maximum": 60000,
+                    "description": "EMA time constant for variance tracking (ms)"
+                  },
+                  "pitch_threshold_deg": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 5.0,
+                    "description": "Max allowed pitch standard deviation (degrees, 0 = disabled)"
+                  },
+                  "roll_threshold_deg": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 5.0,
+                    "description": "Max allowed roll standard deviation (degrees, 0 = disabled)"
+                  }
+                },
+                "required": [
+                  "ema_tc_ms"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "jump_landing"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "push_off_threshold": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 4.0,
+                    "description": "G-force threshold for push-off detection"
+                  },
+                  "airborne_threshold": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 1.0,
+                    "description": "G-force threshold indicating airborne state"
+                  },
+                  "landing_threshold": {
+                    "type": "number",
+                    "minimum": 0.0,
+                    "maximum": 6.0,
+                    "description": "G-force threshold for landing impact detection"
+                  },
+                  "min_push_off_duration": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 100,
+                    "description": "Minimum time required in push-off phase"
+                  },
+                  "min_flight_time": {
+                    "type": "integer",
+                    "minimum": 150,
+                    "maximum": 500,
+                    "description": "Minimum airborne time before landing can be detected"
+                  }
+                },
+                "required": [
+                  "push_off_threshold",
+                  "airborne_threshold",
+                  "landing_threshold",
+                  "min_push_off_duration",
+                  "min_flight_time"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "HomeMovementConfiguration": {
+      "type": "object",
+      "properties": {
+        "period_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Repeat period in milliseconds"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PathPoint"
+          },
+          "default": [],
+          "description": "Time-ordered path points for linear interpolation"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PathPoint": {
+      "type": "object",
+      "properties": {
+        "roll_deg": {
+          "type": "number",
+          "minimum": -45,
+          "maximum": 45,
+          "description": "Relative roll offset at this time (degrees)"
+        },
+        "pitch_deg": {
+          "type": "number",
+          "minimum": -45,
+          "maximum": 45,
+          "description": "Relative pitch offset at this time (degrees)"
+        },
+        "yaw_deg": {
+          "type": "number",
+          "minimum": -45,
+          "maximum": 45,
+          "default": 0,
+          "description": "Relative yaw offset at this time (degrees)"
+        },
+        "time_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Time point within the period/segment"
+        }
+      },
+      "required": ["roll_deg", "pitch_deg", "time_ms"],
+      "additionalProperties": false
+    },
+    "AudioConfiguration": {
+      "type": "object",
+      "properties": {
+        "gain": {
+          "type": "number",
+          "default": 1.0,
+          "minimum": 0,
+          "exclusiveMinimum": true,
+          "maximum": 10,
+          "description": "Master gain multiplier applied after mixing"
+        },
+        "smoothing_ms": {
+          "type": "number",
+          "default": 0.33,
+          "minimum": 0,
+          "exclusiveMinimum": true,
+          "description": "Optional glide duration in milliseconds"
+        },
+        "frequency": {
+          "$ref": "#/$defs/FrequencyParameter",
+          "description": "Frequency modulation configuration"
+        },
+        "stereo_balance": {
+          "$ref": "#/$defs/StereoBalanceParameter",
+          "description": "Stereo balance configuration"
+        },
+        "amplitude": {
+          "$ref": "#/$defs/AmplitudeParameter",
+          "description": "Amplitude modulation configuration"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AudioInput": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "string",
+          "enum": ["pitch", "roll", "yaw"],
+          "description": "Source axis"
+        },
+        "scale": {
+          "type": "number",
+          "default": 1.0,
+          "description": "Multiplier applied to the axis after normalization"
+        },
+        "invert": {
+          "type": "boolean",
+          "default": false,
+          "description": "Flips the sign of the incoming axis contribution"
+        }
+      },
+      "required": ["axis"],
+      "additionalProperties": false
+    },
+    "FrequencyParameter": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AudioInput" },
+          "default": [],
+          "description": "Axis contributions that drive frequency"
+        },
+        "base_hz": {
+          "type": "number",
+          "default": 300,
+          "minimum": 20,
+          "maximum": 20000,
+          "description": "Base frequency in Hz when head is level"
+        },
+        "max_hz": {
+          "type": "number",
+          "default": 1700,
+          "minimum": 20,
+          "maximum": 20000,
+          "description": "Maximum frequency in Hz at maximum tilt"
+        },
+        "curve": {
+          "type": "string",
+          "enum": ["linear", "log", "exp", "square", "sqrt"],
+          "default": "linear",
+          "description": "Scaling curve"
+        }
+      },
+      "additionalProperties": false
+    },
+    "StereoBalanceParameter": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AudioInput" },
+          "default": [],
+          "description": "Axis contributions that set left/right balance"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["hard_pan", "narrow", "medium", "wide"],
+          "default": "hard_pan",
+          "description": "Stereo strategy"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AmplitudeParameter": {
+      "type": "object",
+      "properties": {
+        "inputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AudioInput" },
+          "default": [],
+          "description": "Axis contributions that control overall amplitude"
+        },
+        "aggregation": {
+          "type": "string",
+          "enum": ["sum", "euclidean", "manhattan", "max"],
+          "default": "euclidean",
+          "description": "How multiple inputs combine"
+        },
+        "curve": {
+          "type": "string",
+          "enum": ["linear", "log", "exp", "square", "sqrt"],
+          "default": "sqrt",
+          "description": "Output curve"
+        }
+      },
+      "additionalProperties": false
+    },
+    "HapticConfiguration": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["linear", "binary"],
+          "default": "binary",
+          "description": "Haptic output behavior"
+        },
+        "input": {
+          "type": "string",
+          "enum": ["pitch", "roll", "yaw"],
+          "default": "roll",
+          "description": "Source axis for haptic feedback"
+        },
+        "invert": {
+          "type": "boolean",
+          "default": false,
+          "description": "Invert the axis contribution"
+        },
+        "saturation_deg": {
+          "type": "number",
+          "default": 15.0,
+          "minimum": 1.0,
+          "maximum": 45.0,
+          "description": "Angle at which output reaches max (linear mode only)"
+        },
+        "max_intensity": {
+          "type": "number",
+          "default": 1.0,
+          "minimum": 0,
+          "exclusiveMinimum": true,
+          "maximum": 1.0,
+          "description": "Upper bound for motor drive (also on-level for binary mode)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DeadzoneConfiguration": {
+      "type": "object",
+      "description": "Deadzone configuration with shared config and optional per-axis overrides. Axes not configured pass through unchanged.",
+      "properties": {
+        "shape": {
+          "type": "string",
+          "enum": ["rect", "ellipse"],
+          "default": "rect",
+          "description": "Deadzone boundary shape"
+        },
+        "variance_tracking": {
+          "type": "string",
+          "enum": ["per_exercise", "per_segment", "per_metronome_phase"],
+          "default": "per_segment",
+          "description": "Movement variance tracking mode for adaptive deadzone"
+        },
+        "shared": {
+          "$ref": "#/$defs/SharedAxisConfiguration",
+          "description": "Shared config applied to axes listed in apply_to (or all if omitted)"
+        },
+        "pitch": {
+          "anyOf": [{ "$ref": "#/$defs/AxisConfiguration" }, { "type": "null" }],
+          "description": "Pitch-specific config (overrides shared). Omit to use shared or disable."
+        },
+        "roll": {
+          "anyOf": [{ "$ref": "#/$defs/AxisConfiguration" }, { "type": "null" }],
+          "description": "Roll-specific config (overrides shared). Omit to use shared or disable."
+        },
+        "yaw": {
+          "anyOf": [{ "$ref": "#/$defs/AxisConfiguration" }, { "type": "null" }],
+          "description": "Yaw-specific config (overrides shared). Omit to use shared or disable."
+        }
+      },
+      "additionalProperties": false
+    },
+    "SharedAxisConfiguration": {
+      "type": "object",
+      "description": "Shared configuration applied to multiple axes",
+      "properties": {
+        "apply_to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["pitch", "roll", "yaw"]
+          },
+          "default": ["pitch", "roll", "yaw"],
+          "description": "Which axes this config applies to. Omit or empty array for all axes."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["static", "adaptive"],
+          "default": "adaptive",
+          "description": "Deadzone calculation mode"
+        },
+        "transition_ms": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 60000,
+          "description": "Transition duration for all parameters"
+        },
+        "static": {
+          "$ref": "#/$defs/StaticFields"
+        },
+        "adaptive": {
+          "$ref": "#/$defs/AdaptiveFields"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": { "const": "static" }
+            }
+          },
+          "then": {
+            "required": ["static"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": { "const": "adaptive" }
+            }
+          },
+          "then": {
+            "required": ["adaptive"]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "AxisConfiguration": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["static", "adaptive"],
+          "default": "adaptive",
+          "description": "Deadzone calculation mode"
+        },
+        "transition_ms": {
+          "type": "integer",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 60000,
+          "description": "Transition duration for all parameters"
+        },
+        "static": {
+          "$ref": "#/$defs/StaticFields"
+        },
+        "adaptive": {
+          "$ref": "#/$defs/AdaptiveFields"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "static"
+              }
+            }
+          },
+          "then": {
+            "required": ["static"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "adaptive"
+              }
+            }
+          },
+          "then": {
+            "required": ["adaptive"]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "StaticFields": {
+      "type": "object",
+      "properties": {
+        "size_deg": {
+          "$ref": "#/$defs/TransitionValue"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AdaptiveFields": {
+      "type": "object",
+      "properties": {
+        "init_size_deg": {
+          "type": "number",
+          "default": 4.0,
+          "minimum": 0.1,
+          "maximum": 25.0,
+          "description": "Initial size before adaptive calculation begins"
+        },
+        "sd_factor": {
+          "$ref": "#/$defs/TransitionValue"
+        },
+        "ema_tc_ms": {
+          "$ref": "#/$defs/TransitionValue"
+        },
+        "size_bounds_deg": {
+          "$ref": "#/$defs/Bounds"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TransitionValue": {
+      "type": "object",
+      "properties": {
+        "init": {
+          "type": "number",
+          "description": "Initial value applied at the start of the segment"
+        },
+        "target": {
+          "type": "number",
+          "description": "Value to transition toward; if omitted, equals init"
+        }
+      },
+      "required": ["init"],
+      "additionalProperties": false
+    },
+    "Bounds": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "number",
+          "default": 0.1,
+          "description": "Lower bound for the parameter value"
+        },
+        "max": {
+          "type": "number",
+          "default": 25.0,
+          "description": "Upper bound for the parameter value"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MetronomeConfiguration": {
+      "type": "object",
+      "properties": {
+        "period_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Total cycle duration in milliseconds"
+        },
+        "beats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Beat"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "Array of 1-4 beat objects defining the pattern"
+        }
+      },
+      "required": ["beats"],
+      "additionalProperties": false
+    },
+    "Beat": {
+      "type": "object",
+      "properties": {
+        "at_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Absolute timestamp within period when this beat should play"
+        },
+        "tone_hz": {
+          "type": "number",
+          "default": 400,
+          "minimum": 50,
+          "maximum": 3000,
+          "description": "Tone frequency in Hz"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 10,
+          "maximum": 1000,
+          "description": "Duration of a tone"
+        }
+      },
+      "required": ["at_ms"],
+      "additionalProperties": false
+    },
+    "StreamingConfiguration": {
+      "type": "object",
+      "properties": {
+        "orientation": {
+          "$ref": "#/$defs/StreamFlags"
+        },
+        "home": {
+          "$ref": "#/$defs/StreamFlags"
+        },
+        "deadzone": {
+          "$ref": "#/$defs/StreamFlags"
+        }
+      },
+      "additionalProperties": false
+    },
+    "StreamFlags": {
+      "type": "object",
+      "properties": {
+        "live": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable real-time streaming"
+        },
+        "record": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable recording for later export"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

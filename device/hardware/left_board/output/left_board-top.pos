@@ -1,0 +1,26 @@
+### Footprint positions - created on 2025-11-02T21:25:00+0100 ###
+### Printed by KiCad version 9.0.4
+## Unit = mm, Angle = deg.
+## Side : top
+# Ref     Val                       Package                                      PosX       PosY       Rot  Side
+C2        10u                       C_0402                                    27.6900    13.5900    0.0000  top
+C3        100p                      C_0402                                    27.6900    14.7000    0.0000  top
+C4        100p                      C_0402                                    31.9600    10.4000  -90.0000  top
+C5        100p                      C_0402                                    27.1600     6.5800  -90.0000  top
+C6        100p                      C_0402                                    27.1500     4.6600   90.0000  top
+C7        10u                       C_0402                                    33.0500    10.3900  -90.0000  top
+J1        Speakers_Left             PinHeader_1x02_P2.54mm_Vertical           30.5700    15.8950  180.0000  top
+J3        Board_Connector           IDC-Header_2x05_P2.54mm_Wire_to_Board     37.1800    15.6400    0.0000  top
+J7        Tactile                   PinHeader_2x02_P2.54mm_Vertical           29.4600     4.5800    0.0000  top
+R1        100k                      R_0402                                    32.2300     7.6100   90.0000  top
+R2        470k                      R_0402                                    22.5300     7.4200    0.0000  top
+R3        470k                      R_0402                                    22.5200     8.4800  180.0000  top
+R4        210k                      R_0402                                    31.1300     7.6100   90.0000  top
+R5        100k                      R_0402                                    24.4800     8.6000  -90.0000  top
+SW1       TS24CA                    SW-SMD_2P-TS24CA                          24.5100     2.1700  180.0000  top
+U1        Seed_Studio_ESP32S3_Plus  Seed_Studio_ESP32S3_Plus                  18.3600    19.5000   90.0000  top
+U2        MAX98357A_LEFT            TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm    25.7625    17.4900    0.0000  top
+U3        MAX98357A_RIGHT           TQFN-16-1EP_3x3mm_P0.5mm_EP1.23x1.23mm    29.1900    10.4925   90.0000  top
+U4        LSM6DSV16X_LEFT           LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y    25.1000     5.6075   90.0000  top
+U5        TSP3809K33                SOT-23                                    23.1925    11.7500    0.0000  top
+## End

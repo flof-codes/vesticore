@@ -1,0 +1,43 @@
+# Development Docker image for VestiCore Server
+# Optimized for development with hot reload
+
+FROM node:22-alpine
+
+WORKDIR /app
+
+# Install development tools
+RUN apk add --no-cache bash curl && \
+    npm install -g nodemon
+
+# Create non-root user for development
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S vesticore -u 1001
+
+# Copy package files
+COPY package*.json ./
+
+# Install all dependencies (including devDependencies)
+RUN npm install
+
+# Copy source files and other necessary files for development
+COPY . .
+
+# Generate Prisma client
+RUN npx prisma generate
+
+# Create data directory with proper permissions
+RUN mkdir -p /app/data/recordings /app/data/exports /app/data/backups /app/data/logs && \
+    chown -R vesticore:nodejs /app/data
+
+# Switch to non-root user
+USER vesticore
+
+# Expose port
+EXPOSE 3000
+
+# Health check for development
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost:3000/api/health || exit 1
+
+# Start with nodemon for hot reload (uses nodemon.json config)
+CMD ["nodemon"]

@@ -1,0 +1,70 @@
+{
+  "name": "Stabilizing Jumps - 2 Jumps",
+  "description": "Jump landing study with metronome timing",
+  "countdown_sec": 3,
+  "repetitions": 2,
+  "segments": [
+    {
+      "max_duration_ms": 10000,
+      "end_conditions": [
+        {
+          "type": "jump_landing",
+          "params": {
+            "push_off_threshold": 1.8,
+            "airborne_threshold": 0.8,
+            "landing_threshold": 2.2,
+            "min_push_off_duration": 30,
+            "min_flight_time": 200
+          }
+        }
+      ],
+      "metronome": {
+        "period_ms": 4000,
+        "beats": [
+          {
+            "at_ms": 1000,
+            "tone_hz": 440,
+            "duration_ms": 100
+          },
+          {
+            "at_ms": 3000,
+            "tone_hz": 880,
+            "duration_ms": 100
+          }
+        ]
+      },
+      "streaming": {
+        "orientation": {
+          "live": false,
+          "record": true
+        }
+      }
+    },
+    {
+      "max_duration_ms": 8000,
+      "audio": {
+        "gain": 1.0,
+        "frequency": {
+          "inputs": [{ "axis": "pitch" }]
+        },
+        "stereo_balance": {
+          "inputs": [{ "axis": "roll" }]
+        },
+        "amplitude": {
+          "inputs": [{ "axis": "pitch" }, { "axis": "roll" }]
+        }
+      },
+      "haptic": {
+        "mode": "linear",
+        "input": { "axis": "roll" },
+        "max_intensity": 1.0
+      },
+      "streaming": {
+        "orientation": {
+          "live": false,
+          "record": true
+        }
+      }
+    }
+  ]
+}

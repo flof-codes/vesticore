@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "VestiCore: An Open-Source Research Platform for Head-Mounted Multimodal Balance Feedback"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+authors:
+  - given-names: Florian
+    family-names: Fritz
+license: GPL-3.0-only
+version: 1.0.0
+date-released: "2026-02-12"
+repository-code: https://github.com/flof-codes/vesticore
+keywords:
+  - vestibular training
+  - balance feedback
+  - wearable sensors
+  - bone conduction audio
+  - haptic feedback
+  - ESP32
+  - Flutter
+  - open-source research platform

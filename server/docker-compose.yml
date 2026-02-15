@@ -1,0 +1,65 @@
+# Production Docker Compose for VestiCore Server
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: vesticore-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vesticore
+      POSTGRES_USER: vesticore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_IN_PRODUCTION}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vesticore -d vesticore"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - vesticore-network
+
+  # VestiCore Server
+  vesticore-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: vesticore-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://vesticore:${POSTGRES_PASSWORD:-CHANGE_ME_IN_PRODUCTION}@postgres:5432/vesticore
+      PORT: 3000
+      DATA_DIR: ./data
+      CORS_ORIGIN: "*"
+      MAX_FILE_SIZE: "50mb"
+    volumes:
+      - ./data:/app/data
+      - app_logs:/app/data/logs
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3000/api/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - vesticore-network
+
+volumes:
+  postgres_data:
+    driver: local
+  app_logs:
+    driver: local
+
+networks:
+  vesticore-network:
+    driver: bridge
